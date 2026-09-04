@@ -1,15 +1,10 @@
 # HealthBot: AI-Powered Patient Education System
 
-[![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
-[![LangGraph](https://img.shields.io/badge/LangGraph-0.2+-green.svg)](https://github.com/langchain-ai/langgraph)
-[![LangChain](https://img.shields.io/badge/LangChain-0.3+-blue.svg)](https://github.com/langchain-ai/langchain)
-[![uv](https://img.shields.io/badge/package%20manager-uv-purple.svg)](https://github.com/astral-sh/uv)
-
-**HealthBot** is an interactive, patient-centric educational assistant built with **LangGraph**, **LangChain**, and **Tavily Search**. It delivers personalized, evidence-based medical education by retrieving verified clinical facts, structuring user-friendly medical summaries, creating knowledge-check assessments, and providing empathetic, citation-backed grading.
+HealthBot is an interactive, patient-centric educational assistant built with **LangGraph**, **LangChain**, and **Tavily Search**. It delivers personalized, evidence-based medical education by retrieving verified clinical facts, structuring user-friendly medical summaries, creating knowledge-check assessments, and providing empathetic, citation-backed grading.
 
 ---
 
-## 🌟 Key Features
+## Key Features
 
 1. **Evidence-Based Medical Retrieval**: Queries verified health databases (`cdc.gov`, `mayoclinic.org`, `nih.gov`, `clevelandclinic.org`, `hopkinsmedicine.org`, `who.int`, `nhs.uk`) via the Tavily Search API.
 2. **Structured Patient Summaries**:
@@ -25,7 +20,7 @@
 
 ---
 
-## 🏗️ LangGraph Workflow Architecture
+## LangGraph Workflow Architecture
 
 The application is orchestrated by a 13-node cyclical state graph:
 
@@ -172,12 +167,12 @@ uv run python main.py
 
 #### 1. Launch Jupyter from Terminal:
 ```powershell
-uv run jupyter notebook HealthBot_Medical_System_Evaluator_Ready.ipynb
+uv run jupyter notebook HealthBot.ipynb
 ```
 *(Or `uv run jupyter lab`)*
 
 #### 2. Using VS Code / Cursor / IDE:
-1. Open `HealthBot_Medical_System_Evaluator_Ready.ipynb`.
+1. Open `HealthBot.ipynb`.
 2. In the top-right corner, click **Select Kernel**.
 3. Choose **Python (HealthBot uv)** or point to `.venv\Scripts\python.exe`.
 4. Click **Run All** or execute cells sequentially.
