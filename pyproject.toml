@@ -1,0 +1,22 @@
+[project]
+name = "healthbot"
+version = "0.1.0"
+description = "HealthBot: AI-Powered Patient Education System built with LangGraph, LangChain, and Tavily Search"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "ipykernel>=6.29.0",
+    "ipython>=8.20.0",
+    "jupyterlab>=4.2.0",
+    "langchain>=0.3.0",
+    "langchain-community>=0.3.0",
+    "langchain-core>=0.3.0",
+    "langchain-openai>=0.2.0",
+    "langgraph>=0.2.0",
+    "notebook>=7.2.0",
+    "python-dotenv>=1.0.0",
+    "tavily-python>=0.5.0",
+]
+
+[tool.uv]
+package = false
