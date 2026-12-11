@@ -90,6 +90,7 @@ export default function Home() {
   const [busy, setBusy] = useState(false);
   const [activeModel, setActiveModel] = useState<string>();
   const controller = useRef<AbortController | null>(null);
+  const healthRequest = useRef<AbortController | null>(null);
   const nextId = useRef(0);
   const transcript = useRef<HTMLDivElement>(null);
   const stickToBottom = useRef(true);
@@ -100,15 +101,18 @@ export default function Home() {
 
   useEffect(() => {
     const request = new AbortController();
+    healthRequest.current = request;
     const timeout = window.setTimeout(() => request.abort(), 45_000);
     void fetch(`${API}/health`, { signal: request.signal, cache: 'no-store' })
-      .then(response => { if (!request.signal.aborted) setConnection(response.ok ? 'Online' : 'Offline'); })
-      .catch(() => { if (!request.signal.aborted) setConnection('Offline'); });
-    const offline = () => setConnection('Offline');
-    request.signal.addEventListener('abort', offline);
+      .then(response => {
+        if (healthRequest.current === request) setConnection(response.ok ? 'Online' : 'Offline');
+      })
+      .catch(() => {
+        if (healthRequest.current === request) setConnection('Offline');
+      })
+      .finally(() => window.clearTimeout(timeout));
     return () => {
-      window.clearTimeout(timeout);
-      request.signal.removeEventListener('abort', offline);
+      healthRequest.current = null;
       request.abort();
       controller.current?.abort();
     };
@@ -191,7 +195,11 @@ export default function Home() {
         body: JSON.stringify({ message }),
         signal: request.signal,
       });
-      setConnection('Online');
+      if (controller.current === request && (response.ok || response.status === 429)) {
+        healthRequest.current?.abort();
+        healthRequest.current = null;
+        setConnection('Online');
+      }
       for await (const event of readStream(response)) {
         switch (event.type) {
           case 'run':

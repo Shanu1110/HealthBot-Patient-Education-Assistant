@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import os
 import re
@@ -157,6 +158,7 @@ async def query_router(state: State):
     started = start("query_router")
     run = state["run"]
     if run.starter:
+        await asyncio.sleep(0.06)
         decision = run.starter.route
     elif live_enabled():
         reply = await model().with_structured_output(Route, include_raw=True).ainvoke([
@@ -202,6 +204,7 @@ async def retriever_or_tavily(state: State):
     sources: list[Evidence] = []
     decision = "STARTER_REPLAY" if scenario else "TAVILY_TRUSTED_DOMAINS"
     if scenario:
+        await asyncio.sleep(0.06)
         sources = curated_sources(scenario)
     else:
         try:
@@ -296,6 +299,8 @@ async def response_synthesizer(state: State):
         node_status("response_synthesizer", "completed", started, decision)
         return {"answer": answer}
 
+    if run.starter:
+        await asyncio.sleep(0.06)
     for token in re.findall(r"\S+\s*|\s+", answer):
         get_stream_writer()({"type": "token", "text": token})
     node_status("response_synthesizer", "completed", started, decision)
@@ -324,4 +329,3 @@ builder.add_edge("retriever_or_tavily", "clinical_grader")
 builder.add_edge("clinical_grader", "response_synthesizer")
 builder.add_edge("response_synthesizer", END)
 graph = builder.compile()
-

@@ -1,9 +1,9 @@
-name: Verify HealthBot and generate npm lockfile
+name: Verify HealthBot split-screen showcase
 on:
   push:
     branches: ['healthbot/glass-box-showcase']
 permissions:
-  contents: write
+  contents: read
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -18,20 +18,10 @@ jobs:
           NEXT_PUBLIC_BASE_PATH: /HealthBot-Patient-Education-Assistant
           NEXT_PUBLIC_API_URL: https://example.invalid
         run: |
-          npm install --package-lock-only --no-audit
           npm ci
           npm run build
           test -f out/index.html
           test -f out/.nojekyll
-      - name: Commit generated lockfile
-        run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add frontend/package-lock.json
-          if ! git diff --cached --quiet; then
-            git commit -m "Lock the HealthBot frontend dependencies"
-            git push
-          fi
   verify-backend:
     runs-on: ubuntu-latest
     steps:
@@ -73,4 +63,65 @@ jobs:
           for number in range(11):
               response = limiter_client.post('/api/chat/stream', json={'message': EMERGENCY})
               assert response.status_code == (200 if number < 10 else 429)
+          import asyncio
+          import os
+          from types import SimpleNamespace
+          from unittest.mock import patch
+          import httpx
+          from langchain_openai import ChatOpenAI
+          from workflow import Grounding, Route
+          import workflow
+
+          def openai_stream(_request):
+              def chunk(delta, usage=None):
+                  message = {'id':'chatcmpl-test','object':'chat.completion.chunk',
+                             'model':'gpt-4o-mini','created':0,'choices':[
+                                {'index':0,'delta':{'content':delta},'finish_reason':None}
+                             ] if delta else []}
+                  if usage is not None:
+                      message['usage'] = usage
+                  return 'data: ' + json.dumps(message) + '\n\n'
+              return httpx.Response(200, headers={'Content-Type':'text/event-stream'}, text=
+                  chunk('Mock answer ') + chunk('[1]') +
+                  chunk(None, {'prompt_tokens':20,'completion_tokens':5,'total_tokens':25}) +
+                  'data: [DONE]\n\n')
+
+          class Model:
+              def with_structured_output(self, schema, include_raw):
+                  class Result:
+                      async def ainvoke(self, _messages, config):
+                          parsed = (Route(category='PATIENT_EDUCATION') if schema is Route
+                                    else Grounding(score=0.8))
+                          return {'parsed':parsed,'raw':SimpleNamespace(usage_metadata={
+                              'input_tokens':10,'output_tokens':2})}
+                  return Result()
+
+              async def astream(self, messages, **kwargs):
+                  async with httpx.AsyncClient(transport=httpx.MockTransport(openai_stream)) as transport:
+                      provider = ChatOpenAI(model='gpt-4o-mini', api_key='test',
+                                            http_async_client=transport, max_retries=0)
+                      async for chunk in provider.astream(messages, **kwargs):
+                          yield chunk
+
+          class Search:
+              def __init__(self, **kwargs):
+                  pass
+              async def search(self, question, **kwargs):
+                  source = {'url':'https://www.nhs.uk/conditions/asthma/',
+                            'title':'Asthma','content':'Asthma affects the airways.','score':0.9}
+                  return {'results':[source, source, {
+                      **source, 'url':'https://nhs.uk.example.com/asthma',
+                  }]}
+
+          with patch.dict(os.environ, {'OPENAI_API_KEY':'unused','TAVILY_API_KEY':'unused'}), \
+               patch.object(workflow, 'model', Model), \
+               patch.object(workflow, 'AsyncTavilyClient', Search):
+              response = client.post('/api/chat/stream', json={'message':'What is asthma?'})
+              frames = [json.loads(line[6:]) for line in response.text.splitlines() if line.startswith('data: ')]
+              assert frames[-1]['type'] == 'done', frames
+              assert ''.join(frame['text'] for frame in frames if frame['type']=='token') == 'Mock answer [1]', frames
+              evidence = next(frame['sources'] for frame in frames if frame['type']=='evidence')
+              assert len(evidence) == 1 and evidence[0]['score'] == 0.9
+              assert frames[-2]['prompt_tokens'] == 40 and frames[-2]['completion_tokens'] == 9, frames
+              assert frames[-2]['faithfulness_score'] == 0.8
           PY

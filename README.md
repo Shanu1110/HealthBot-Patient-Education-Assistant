@@ -103,4 +103,3 @@ curl -N http://localhost:8000/api/chat/stream \
 ## Original learning workflow
 
 The root `main.py` and `HealthBot.ipynb` retain the original interactive lesson, optional knowledge check, A–F answer grading, and related-topic suggestions. Install the root `requirements.txt` into a separate environment and run `python main.py` or `jupyter notebook HealthBot.ipynb`. For the CLI or notebook environment, set `OPENAI_BASE_URL=https://api.openai.com/v1` for a standard OpenAI key, or use the Vocareum base URL for a Vocareum key.
-
