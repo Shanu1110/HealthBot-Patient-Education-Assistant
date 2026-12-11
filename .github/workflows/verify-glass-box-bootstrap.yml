@@ -63,7 +63,6 @@ jobs:
           for number in range(11):
               response = limiter_client.post('/api/chat/stream', json={'message': EMERGENCY})
               assert response.status_code == (200 if number < 10 else 429)
-          import asyncio
           import os
           from types import SimpleNamespace
           from unittest.mock import patch
