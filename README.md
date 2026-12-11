@@ -1,210 +1,106 @@
-# HealthBot: AI-Powered Patient Education System
+# HealthBot — Glass-Box Clinical RAG
 
-HealthBot is an interactive, patient-centric educational assistant built with **LangGraph**, **LangChain**, and **Tavily Search**. It delivers personalized, evidence-based medical education by retrieving verified clinical facts, structuring user-friendly medical summaries, creating knowledge-check assessments, and providing empathetic, citation-backed grading.
+An interactive patient-education portfolio demo. The split-screen interface shows the answer alongside the LangGraph route, supporting sources, and request metrics. Try symptom triage, a medication interaction question, or the deterministic emergency guardrail.
 
----
+```mermaid
+flowchart TD
+    UI["GitHub Pages · Next.js static export"]
+    API["Cloud Run · FastAPI"]
+    Guard["Guardrail check"]
+    Route["Query router"]
+    Search["Trusted-source retrieval"]
+    Grade["Clinical evidence check"]
+    Answer["Response synthesis and grounding"]
+    Urgent["Immediate emergency notice"]
 
-## Key Features
-
-1. **Evidence-Based Medical Retrieval**: Queries verified health databases (`cdc.gov`, `mayoclinic.org`, `nih.gov`, `clevelandclinic.org`, `hopkinsmedicine.org`, `who.int`, `nhs.uk`) via the Tavily Search API.
-2. **Structured Patient Summaries**:
-   - **Major Understanding**: Layperson explanation of conditions, causes, and symptoms.
-   - **Treatment Options**: Primary medical treatments, medications, and therapeutic goals.
-   - **Post-Care & Recovery**: Daily recovery instructions, warning flags, and when to consult a doctor.
-3. **Open-Ended Comprehension Check**: Generates targeted knowledge-check questions derived *strictly* from the generated summary.
-4. **Empathetic Grading & Direct Citations**: Evaluates user answers (`A`, `B`, `C`, `D`, `F`) with encouraging explanations and verbatim summary citations.
-5. **Continuous Learning**: Suggests 3 adjacent medical topics with one-click continuation.
-6. **Dual Execution Mode**:
-   - **Interactive Terminal App (`main.py`)**: Fast, lightweight CLI experience directly in your terminal.
-   - **Jupyter Notebook (`HealthBot_Medical_System_Evaluator_Ready.ipynb`)**: Rich visual UI with formatted Markdown cards and execution history.
-
----
-
-## LangGraph Workflow Architecture
-
-The application is orchestrated by a 13-node cyclical state graph:
-
-```
-[START]
-   │
-   ▼
-[1. ask_topic] ──────────► [2. validate_topic]
-                                │
-                 Is Healthcare? │
-                ┌───────────────┴───────────────┐
-                ▼ [No]                          ▼ [Yes]
-         (Re-prompt user)               [3. search_tavily]
-                                                │
-                                                ▼
-                                        [4. summarize_info]
-                                                │
-                                                ▼
-                                        [5. present_summary]
-                                                │
-                                Ready for Quiz? │
-                ┌───────────────────────────────┴───────────────────────────────┐
-                ▼ [No]                                                          ▼ [Yes]
-      [summarize_results]                                            [6. generate_quiz_question]
-                │                                                               │
-                ▼                                                               ▼
-              [END]                                                     [7. present_quiz]
-                                                                                │
-                                                                                ▼
-                                                                        [8. get_user_answer]
-                                                                                │
-                                                                                ▼
-                                                                        [9. grade_answer]
-                                                                                │
-                                                                                ▼
-                                                                        [10. present_grade]
-                                                                                │
-                                                                                ▼
-                                                                   [11. suggest_related_topics]
-                                                                                │
-                                                                                ▼
-                                                                        [12. ask_continue]
-                                                                                │
-                                                            Continue session?   │
-                                ┌───────────────────────────────────────────────┴───────────────────────────────┐
-                                ▼ [Yes: new topic or recommendation]                            ▼ [No / exit]
-                        [13. reset_state]                                                      [end_session]
-                                │                                                                      │
-                                └──────────────► (Loops to ask_topic)                                  ▼
-                                                                                                     [END]
+    UI -->|"GET /health and POST /api/chat/stream"| API
+    API --> Guard
+    Guard -->|"Emergency"| Urgent
+    Guard -->|"Continue"| Route
+    Route -->|"Emergency"| Urgent
+    Route -->|"Education"| Search
+    Route -->|"Out of scope or demo-only configuration"| Answer
+    Search --> Grade --> Answer
+    API -->|"SSE · tokens, evidence, and telemetry"| UI
 ```
 
----
+## What the showcase reports
 
-## 📁 Project Structure
+- **Starter replay** uses three normalized, curated scenarios from memory. It makes zero model or search calls, including on the first request. Timings reflect the actual local replay. Curated sources have no retrieval relevance score.
+- **Live requests** use the original project's trusted-domain Tavily approach and plain-language education prompts covering understanding, treatment options, and next steps. The clinical evidence step removes duplicate and empty excerpts. Sources that were actually retrieved supply the citation IDs.
+- **Telemetry** shows API-side time to first response text, full stream latency, provider-reported model tokens, estimated GPT-4o-mini model cost, and a model-generated estimate of how well the sources support the answer. Cost excludes Tavily and hosting. Unavailable metrics display a dash.
+- **Emergency handling** takes a deterministic route for matched red flags before either provider is contacted. The demo is educational and the phrase-based guardrail only covers selected symptoms. For urgent care, call your local emergency number. Keep personal health details out of the public demo.
 
-```
-healthbot/
-├── .env                                       # Your private API credentials (do not commit)
-├── .env.example                               # Template for API keys
-├── .gitignore                                 # Git rules (protects .env and .venv)
-├── HealthBot_Medical_System_Evaluator_Ready.ipynb # Interactive Jupyter Notebook
-├── main.py                                    # Interactive Terminal CLI Runner
-├── pyproject.toml                             # uv project definition
-├── requirements.txt                           # Standard pip dependencies file
-└── README.md                                  # Complete project documentation
-```
+## Run locally
 
----
+From the repository root, run:
 
-## 🚀 Quick Start Setup (Using `uv`)
-
-This project uses [`uv`](https://github.com/astral-sh/uv), an extremely fast Python package and environment manager.
-
-### 1. Prerequisites
-- Python 3.10 or higher
-- `uv` installed. If you do not have `uv` installed, install it via:
-  ```powershell
-  # Windows (PowerShell)
-  powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
-  ```
-  *(Or via pip: `pip install uv`)*
-
-### 2. Create Virtual Environment
-In the project directory (`healthbot`), run:
-```powershell
-uv venv
-```
-This automatically creates a dedicated `.venv` virtual environment.
-
-### 3. Install Dependencies
-Install all required libraries into the virtual environment:
-```powershell
-uv pip install -r requirements.txt
+```sh
+docker compose up --build
 ```
 
----
+Open [http://localhost:3000](http://localhost:3000). The backend listens at [http://localhost:8000/health](http://localhost:8000/health). To enable live requests, copy `.env.example` to `.env`, add `OPENAI_API_KEY` and `TAVILY_API_KEY`, then recreate the services. Set `OPENAI_BASE_URL` only if you use an OpenAI-compatible endpoint such as Vocareum.
 
-## 🔑 API Keys Configuration (`.env`)
+For development without Docker, use Python 3.13 and Node 20.9 or newer. Run the backend and frontend in separate terminals:
 
-HealthBot supports:
-1. **OpenAI / Vocareum (Udacity) API Key** (or standard platform.openai.com key)
-2. **Tavily Search API Key** ([app.tavily.com](https://app.tavily.com/))
-
-Configure your `.env` file at the root of `healthbot/`:
-
-```bash
-# 1. OpenAI / Vocareum (Udacity) Configuration
-OPENAI_API_KEY=voc-your_actual_vocareum_api_key_here
-OPENAI_BASE_URL=https://openai.vocareum.com/v1
-OPENAI_MODEL=gpt-4o-mini
-
-# 2. Medical Search Provider (Required)
-TAVILY_API_KEY=tvly-your_actual_tavily_api_key_here
+```sh
+cd backend
+python -m pip install -r requirements.txt
+python -m uvicorn app:app --reload --port 8000
 ```
 
-> **Note:** If you do not create a `.env` file upfront, HealthBot will securely prompt you for your keys via standard password input when launched.
-
----
-
-## 💻 How to Run from Terminal
-
-You can run HealthBot directly from your terminal using two different methods:
-
-### Method A: Interactive Terminal CLI (`main.py`)
-Run the terminal application directly using `uv run`:
-
-```powershell
-uv run python main.py
+```sh
+cd frontend
+npm ci
+npm run dev
 ```
 
-**What happens:**
-1. Loads `.env` automatically.
-2. Prompts you for a medical condition or health topic (e.g., `Asthma`, `Type 2 Diabetes`, `Hypertension`).
-3. Queries trusted medical databases (CDC, Mayo Clinic, NIH).
-4. Displays the structured 3-part summary.
-5. Asks if you want to take a comprehension quiz.
-6. Evaluates your free-text response and gives an empathetic grade with direct summary citations.
-7. Recommends adjacent health topics to explore next.
+Set provider variables in the backend shell for this setup. Run `npm run build` in `frontend` to generate `frontend/out`. Next.js embeds `NEXT_PUBLIC_BASE_PATH` and `NEXT_PUBLIC_API_URL` at build time.
 
----
+To inspect raw SSE frames:
 
-### Method B: Run the Jupyter Notebook (`.ipynb`)
-
-#### 1. Launch Jupyter from Terminal:
-```powershell
-uv run jupyter notebook HealthBot.ipynb
+```sh
+curl -N http://localhost:8000/api/chat/stream \
+  -H 'Content-Type: application/json' \
+  -d '{"message":"I have sudden chest pain radiating to my left arm."}'
 ```
-*(Or `uv run jupyter lab`)*
 
-#### 2. Using VS Code / Cursor / IDE:
-1. Open `HealthBot.ipynb`.
-2. In the top-right corner, click **Select Kernel**.
-3. Choose **Python (HealthBot uv)** or point to `.venv\Scripts\python.exe`.
-4. Click **Run All** or execute cells sequentially.
+## Deploy to Google Cloud Run
 
----
+1. Select a billed Google Cloud project with the gcloud CLI. Enable Cloud Run, Cloud Build, Artifact Registry, and Secret Manager.
 
-## 🛠️ Verification & Diagnostic Commands
-
-To verify that your environment, dependencies, and imports are wired up correctly:
-
-1. **Verify Python & uv Environment:**
-   ```powershell
-   uv run python --version
+   ```sh
+   gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com secretmanager.googleapis.com
    ```
 
-2. **Verify All Core Package Imports:**
-   ```powershell
-   uv run python -c "import langgraph, langchain, langchain_openai, tavily, dotenv; print('All libraries verified successfully!')"
+2. For live answers, create Secret Manager secrets named `healthbot-openai-key` and `healthbot-tavily-key` with your provider keys. Grant the Cloud Run runtime service account `roles/secretmanager.secretAccessor` on those two secrets. For starter-only hosting, omit the `--set-secrets` and `--service-account` flags below.
+
+3. From the repository root, deploy the backend source directory. Replace `RUNTIME_SERVICE_ACCOUNT` with the service account email and choose your region.
+
+   ```sh
+   gcloud run deploy healthbot \
+     --source backend \
+     --region asia-south1 \
+     --allow-unauthenticated \
+     --timeout 75 \
+     --max-instances 1 \
+     --service-account RUNTIME_SERVICE_ACCOUNT \
+     --set-secrets OPENAI_API_KEY=healthbot-openai-key:latest,TAVILY_API_KEY=healthbot-tavily-key:latest
    ```
 
-3. **Verify Main Script Compilation:**
-   ```powershell
-   uv run python -m py_compile main.py
-   ```
+4. Save the HTTPS service origin and verify `GET /health`. The default rate limit uses the socket peer, so clients behind a proxy can share a bucket. Configure `TRUSTED_XFF_HOPS` only when your ingress guarantees a known number of rightmost forwarded entries through all permitted paths. If that guarantee is unavailable, enforce per-client limits at a managed edge such as Cloud Armor. Configure a Redis `RATE_LIMIT_STORAGE_URI` before relying on application limits across instances. Public endpoints can consume paid provider quota. For an open portfolio demo, starter-only hosting works without provider credentials.
 
----
+[Cloud Run source deployment](https://docs.cloud.google.com/run/docs/deploying-source-code) · [Cloud Run secrets](https://docs.cloud.google.com/run/docs/configuring/services/secrets)
 
-## ❓ Frequently Asked Questions & Troubleshooting
+## Publish to GitHub Pages
 
-- **Error: `No LLM API key found`**: Ensure `OPENAI_API_KEY` is present in `.env` without surrounding quotes, or provide it at the interactive prompt.
-- **Search returns `NO_RESULTS_FOUND`**: Tavily search is constrained to authoritative medical domains (`cdc.gov`, `mayoclinic.org`, `nih.gov`, etc.). Ensure the query is a recognized medical condition.
-- **Activating the Virtual Environment Manually**:
-  ```powershell
-  .venv\Scripts\activate
-  ```
+1. In **Settings → Secrets and variables → Actions → Variables**, create the repository variable `NEXT_PUBLIC_API_URL` with the HTTPS Cloud Run origin. Set the backend origin only. Keep provider keys in Cloud Run.
+2. In **Settings → Pages**, select **GitHub Actions** as the source. The workflow builds on pushes to `main` affecting the frontend or workflow file. Run **Deploy HealthBot to GitHub Pages** manually after changing the repository variable.
+3. Open [the HealthBot Pages project](https://shanu1110.github.io/HealthBot-Patient-Education-Assistant/) once the Pages deployment succeeds. CORS permits `https://shanu1110.github.io` and `http://localhost:3000`. GitHub Pages project paths on the same hostname share an origin.
+
+[GitHub Pages publishing sources](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+
+## Original learning workflow
+
+The root `main.py` and `HealthBot.ipynb` retain the original interactive lesson, optional knowledge check, A–F answer grading, and related-topic suggestions. Install the root `requirements.txt` into a separate environment and run `python main.py` or `jupyter notebook HealthBot.ipynb`. For the CLI or notebook environment, set `OPENAI_BASE_URL=https://api.openai.com/v1` for a standard OpenAI key, or use the Vocareum base URL for a Vocareum key.
+

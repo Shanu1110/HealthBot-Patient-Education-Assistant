@@ -45,3 +45,10 @@ config.env
 # IDEs
 .vscode/
 .idea/
+
+# Static frontend
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/next-env.d.ts
+frontend/*.tsbuildinfo
