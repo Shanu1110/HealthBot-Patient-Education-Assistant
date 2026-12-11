@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: healthbot-glass-box
+    runtime: docker
+    plan: free
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
