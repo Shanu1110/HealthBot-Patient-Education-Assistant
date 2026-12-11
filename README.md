@@ -65,6 +65,16 @@ curl -N http://localhost:8000/api/chat/stream \
   -d '{"message":"I have sudden chest pain radiating to my left arm."}'
 ```
 
+## Deploy on Render's free tier
+
+1. In the Render Dashboard, select **New → Web Service** and use the public Git repository `https://github.com/Shanu1110/HealthBot-Patient-Education-Assistant`. Use `main` after merging the showcase or select its review branch for a preview.
+2. Select **Docker** and the **Free** instance type. Set **Root Directory** to `backend`, **Dockerfile Path** to `./Dockerfile`, and **Docker Build Context Directory** to `.`. Set the **Health Check Path** to `/health`. A connected repository can also use the `render.yaml` Blueprint at the root.
+3. Use the Render HTTPS service origin as `NEXT_PUBLIC_API_URL` in GitHub. Leave the provider keys unset for the three curated scenarios and the emergency guardrail.
+
+Free instances sleep after 15 minutes of inactivity and can take about a minute to wake. The frontend pings the backend in the background when opened.
+
+[Render free-tier limits](https://render.com/docs/free) · [Render Docker services](https://render.com/docs/docker)
+
 ## Deploy to Google Cloud Run
 
 1. Select a billed Google Cloud project with the gcloud CLI. Enable Cloud Run, Cloud Build, Artifact Registry, and Secret Manager.
@@ -94,7 +104,7 @@ curl -N http://localhost:8000/api/chat/stream \
 
 ## Publish to GitHub Pages
 
-1. In **Settings → Secrets and variables → Actions → Variables**, create the repository variable `NEXT_PUBLIC_API_URL` with the HTTPS Cloud Run origin. Set the backend origin only. Keep provider keys in Cloud Run.
+1. In **Settings → Secrets and variables → Actions → Variables**, create the repository variable `NEXT_PUBLIC_API_URL` with the HTTPS Render or Cloud Run origin. Set the backend origin only. Keep provider keys in the backend host.
 2. In **Settings → Pages**, select **GitHub Actions** as the source. The workflow builds on pushes to `main` affecting the frontend or workflow file. Run **Deploy HealthBot to GitHub Pages** manually after changing the repository variable.
 3. Open [the HealthBot Pages project](https://shanu1110.github.io/HealthBot-Patient-Education-Assistant/) once the Pages deployment succeeds. CORS permits `https://shanu1110.github.io` and `http://localhost:3000`. GitHub Pages project paths on the same hostname share an origin.
 

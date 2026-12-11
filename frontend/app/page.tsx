@@ -102,7 +102,7 @@ export default function Home() {
   useEffect(() => {
     const request = new AbortController();
     healthRequest.current = request;
-    const timeout = window.setTimeout(() => request.abort(), 45_000);
+    const timeout = window.setTimeout(() => request.abort(), 90_000);
     void fetch(`${API}/health`, { signal: request.signal, cache: 'no-store' })
       .then(response => {
         if (healthRequest.current === request) setConnection(response.ok ? 'Online' : 'Offline');
@@ -176,7 +176,7 @@ export default function Home() {
     const id = ++nextId.current;
     const request = new AbortController();
     controller.current = request;
-    const timeout = window.setTimeout(() => request.abort('timeout'), 75_000);
+    const timeout = window.setTimeout(() => request.abort('timeout'), 120_000);
     const update = (change: (item: Turn) => Turn) => {
       if (controller.current === request) {
         setTurns(previous => previous.map(item => item.id === id ? change(item) : item));
