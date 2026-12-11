@@ -65,4 +65,3 @@ STARTER_CACHE = {
         "EMERGENCY_BYPASS", (CHEST_PAIN,), f"{EMERGENCY_NOTICE} [1]",
     ),
 }
-

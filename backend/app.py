@@ -134,4 +134,3 @@ async def chat(request: Request, body: ChatRequest):
         stream(body.message), ping=10, send_timeout=15,
         headers={"Cache-Control": "no-cache", "Connection": "keep-alive", "X-Accel-Buffering": "no"},
     )
-
