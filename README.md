@@ -11,6 +11,15 @@ See a patient education answer alongside the workflow route, supporting sources 
 The browser receives server-sent events so it can show progress before the final answer. This requires a streaming backend. The static frontend alone cannot run live searches. Starter replays keep demonstrations repeatable and cannot establish live answer quality.
 
 
+## Which graph is running?
+
+| Entry point | Registered nodes | What it does |
+| --- | ---: | --- |
+| [Interactive lesson](main.py) and [notebook](HealthBot.ipynb) | 15 each | Ask for a topic, retrieve information, present a summary, offer a quiz and close the session. The final two registrations are `summarize_results` and `end_session`. |
+| [Web backend](backend/workflow.py) | 5 | Run the guardrail check, query router, retriever, grader and response synthesizer. Conditional routes can skip steps. |
+
+These counts include named application nodes only. LangGraph START and END are excluded. A 13-node description omits the last two registrations in the interactive graph. The web demo uses a separate graph.
+
 ## Test evidence
 
 [GitHub Actions run](https://github.com/Shanu1110/HealthBot-Patient-Education-Assistant/actions/runs/50651572331) · **5 tests passed** · 55% statement coverage across `backend/app.py` and `backend/workflow.py`. The run includes a downloadable JUnit report. Coverage applies only to the named code.
